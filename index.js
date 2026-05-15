@@ -14,7 +14,7 @@ app.use(express.json());
 app.use(cookies());
 
 mongoose
-  .connect("mongodb://localhost:27017/TS_PRODUCT_APP")
+  .connect(process.env.MONGO_URI)
   .then(() => {
     console.log(`connected to mongoDB`);
   })

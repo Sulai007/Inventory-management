@@ -14,7 +14,7 @@ const handleErrors = (err) => {
   }
 
   //Incorrect Email
-  if (err.message === "Incorect email") {
+  if (err.message === "Incorrect email") {
     errors.email = "Email is not registered";
   }
   //duplicate error code
@@ -35,8 +35,8 @@ const handleErrors = (err) => {
 
 //create token
 const maxAge = 3 * 24 * 60 * 60;
-const createToken = (id) => {
-  return jwt.sign({ id }, secret, {
+const createToken = (id, role) => {
+  return jwt.sign({ id, role }, secret, {
     expiresIn: maxAge,
   });
 };
@@ -46,12 +46,12 @@ const signup_get = (req, res) => {
 };
 
 const signup_post = async (req, res) => {
-  const { name, email, password } = req.body;
+  const { name, email, password, role } = req.body;
   const hashed = await bcrypt.hash(password, 10);
 
   try {
-    const user = await User.create({ name, email, password: hashed });
-    const token = createToken(user._id);
+    const user = await User.create({ name, email, password: hashed, role });
+    const token = createToken(user._id, user.role);
     res.cookie("jwt", token, { httpOnly: true, maxAge: maxAge * 1000 });
     res.status(200).json({ user: user._id });
   } catch (error) {
@@ -68,7 +68,7 @@ const login_post = async (req, res) => {
   const { email, password } = req.body;
   try {
     const user = await User.login(email, password);
-    const token = createToken(user._id);
+    const token = createToken(user._id, user.role);
     res.cookie("jwt", token, {
       httpOnly: true,
       maxAge: maxAge * 1000,
@@ -90,10 +90,34 @@ const logout_get = async (req, res) => {
   });
 };
 
+const resetPassword = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    const user = await User.findOne({ email });
+    if (user) {
+      const newPassword = await bcrypt.hash(password, 10);
+
+      const updatedUser = await User.findOneAndUpdate(
+        { email },
+        {
+          password: newPassword,
+        },
+        { returnDocument: true },
+      );
+      res.status(200).json({ message: "password reset successful" });
+    } else {
+      res.status(400).json({ messsage: "email not registered" });
+    }
+  } catch (err) {
+    res.status(400).json({ message: "unsuccessful password reset" });
+  }
+};
+
 module.exports = {
   signup_get,
   signup_post,
   login_get,
   login_post,
   logout_get,
+  resetPassword,
 };

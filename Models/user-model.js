@@ -20,6 +20,10 @@ const userSchema = new mongoose.Schema(
       required: [true, "User password is required"],
       minlength: [6, "minimum password length is 6 characters"],
     },
+    role: {
+      type: String,
+      required: [true, "please specify a role"],
+    },
   },
   { timestamps: true },
 );
